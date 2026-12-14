@@ -1,0 +1,47 @@
+@page "/"
+@inject ApiClient Api
+<PageTitle>StreamForge</PageTitle>
+
+@if (live.Count > 0)
+{
+    <h2 class="section">🔴 Live now</h2>
+    <div class="grid">
+        @foreach (var l in live)
+        {
+            <a class="tile" href="/live/@l.Id">
+                <div class="thumb livebg"><span class="badge live">LIVE</span></div>
+                <div class="title">@l.Title</div>
+                <div class="meta">@l.OwnerName</div>
+            </a>
+        }
+    </div>
+}
+
+<h1 class="section">Latest videos</h1>
+@if (videos is null) { <p class="muted">Loading…</p> }
+else if (videos.Count == 0) { <p class="muted">No videos yet. Sign in and upload the first one.</p> }
+else
+{
+    <div class="grid">
+        @foreach (var v in videos)
+        {
+            <a class="tile" href="/watch/@v.Id">
+                <div class="thumb">
+                    @if (v.ThumbnailUrl is not null) { <img src="@v.ThumbnailUrl" alt="" /> }
+                    <span class="badge">@Format.Duration(v.DurationSeconds)</span>
+                </div>
+                <div class="title">@v.Title</div>
+                <div class="meta">@v.OwnerName · @Format.Views(v.Views) · @Format.Ago(v.CreatedAt)</div>
+            </a>
+        }
+    </div>
+}
+@code {
+    List<VideoDto>? videos;
+    List<LiveChannelDto> live = [];
+    protected override async Task OnInitializedAsync()
+    {
+        videos = await Api.VideosAsync();
+        live = await Api.LiveNowAsync();
+    }
+}

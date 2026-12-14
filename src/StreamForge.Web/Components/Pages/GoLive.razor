@@ -1,0 +1,23 @@
+@page "/golive"
+@attribute [Authorize]
+@inject ApiClient Api
+<PageTitle>Go live · StreamForge</PageTitle>
+<h1>Go live</h1>
+@if (channel is null)
+{
+    <label>Stream title <input @bind="title" placeholder="Building StreamForge, live" /></label>
+    <button class="primary" @onclick="Create">Create my live channel</button>
+}
+else
+{
+    <div class="panel">
+        <p>In OBS: <b>Settings → Stream → Service: Custom</b>, then paste these two values.</p>
+        <label>Server <input readonly value="@channel.RtmpUrl" /></label>
+        <label>Stream key (keep it secret) <input readonly value="@channel.StreamKey" /></label>
+        <p>Press <b>Start Streaming</b> in OBS, then open <a href="/live/@channel.Id">your live page</a>.</p>
+    </div>
+}
+@code {
+    string title = ""; LiveChannelSecret? channel;
+    async Task Create() => channel = await Api.CreateChannelAsync(title);
+}

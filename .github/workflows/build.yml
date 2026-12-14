@@ -1,0 +1,49 @@
+name: Build and publish StreamForge
+
+# Every push to main: build the solution, then publish four public container images to GitHub
+# Container Registry (free for public images):
+#   ghcr.io/<owner>/streamforge-api | -web | -transcoder | -live
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet build StreamForge.slnx -c Release
+
+  images:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: api,        file: src/StreamForge.Api/Dockerfile,        context: . }
+          - { name: web,        file: src/StreamForge.Web/Dockerfile,        context: . }
+          - { name: transcoder, file: src/StreamForge.Transcoder/Dockerfile, context: . }
+          - { name: live,       file: live/Dockerfile,                       context: live }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}' }
+      - id: owner
+        run: echo "lc=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: |
+            ghcr.io/${{ steps.owner.outputs.lc }}/streamforge-${{ matrix.name }}:latest
+            ghcr.io/${{ steps.owner.outputs.lc }}/streamforge-${{ matrix.name }}:${{ github.sha }}

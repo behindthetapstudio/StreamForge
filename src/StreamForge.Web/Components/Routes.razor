@@ -1,0 +1,12 @@
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+            <NotAuthorized><div class="page"><p>Please <a href="@SignInUrl">sign in</a> to use the creator studio.</p></div></NotAuthorized>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>
+@code {
+    [Inject] IConfiguration Config { get; set; } = default!;
+    string SignInUrl => Config["AzureAd:ClientId"] is { Length: > 0 } ? "MicrosoftIdentity/Account/SignIn" : "dev/signin";
+}

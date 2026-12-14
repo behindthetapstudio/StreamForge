@@ -1,0 +1,14 @@
+{
+  "UserConfig": {
+    "Namespaces": [
+      { "Name": "sbemulatorns",
+        "Queues": [
+          { "Name": "video-uploaded", "Properties": { "MaxDeliveryCount": 5, "LockDuration": "PT1M" } },
+          { "Name": "transcode",      "Properties": { "MaxDeliveryCount": 3, "LockDuration": "PT5M" } },
+          { "Name": "transcode-done", "Properties": { "MaxDeliveryCount": 5, "LockDuration": "PT1M" } }
+        ],
+        "Topics": [] }
+    ],
+    "Logging": { "Type": "File" }
+  }
+}

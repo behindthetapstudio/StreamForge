@@ -1,0 +1,64 @@
+@page "/watch/{Id}"
+@inject ApiClient Api
+@inject IJSRuntime JS
+<PageTitle>@(video?.Title ?? "Watch") · StreamForge</PageTitle>
+
+@if (video is null) { <p class="muted">@(missing ? "Video not found." : "Loading…")</p> }
+else
+{
+    <div class="watch">
+        <div>
+            @if (video.Status == VideoStatus.Ready && video.ManifestUrl is not null)
+            {
+                <video id="player" class="player" controls playsinline crossorigin="anonymous" poster="@video.ThumbnailUrl">
+                    @if (video.CaptionsUrl is not null) { <track kind="subtitles" srclang="en" label="English (auto)" src="@video.CaptionsUrl" default /> }
+                </video>
+            }
+            else { <div class="player placeholder">@video.Status · @video.StatusNote</div> }
+            <h1 class="vtitle">@video.Title</h1>
+            <div class="meta">@video.OwnerName · @Format.Views(video.Views) · @Format.Ago(video.CreatedAt)</div>
+            @if (!string.IsNullOrWhiteSpace(video.Description)) { <p class="desc">@video.Description</p> }
+
+            <h3>@comments.Count @(comments.Count == 1 ? "comment" : "comments")</h3>
+            <AuthorizeView>
+                <Authorized>
+                    <div class="row">
+                        <input @bind="newComment" placeholder="Add a comment…" maxlength="1000" />
+                        <button class="primary" @onclick="Post" disabled="@string.IsNullOrWhiteSpace(newComment)">Comment</button>
+                    </div>
+                </Authorized>
+            </AuthorizeView>
+            @foreach (var c in comments)
+            {
+                <div class="comment"><b>@c.Author</b> <span class="muted">@Format.Ago(c.CreatedAt)</span><div>@c.Text</div></div>
+            }
+        </div>
+    </div>
+}
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    VideoDto? video; bool missing; List<CommentDto> comments = []; string newComment = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        video = await Api.VideoAsync(Id);
+        missing = video is null;
+        if (video is not null) comments = await Api.CommentsAsync(Id);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (video is { Status: VideoStatus.Ready, ManifestUrl: not null } && !started)
+        {
+            started = true;
+            await JS.InvokeVoidAsync("sf.play", "player", video.ManifestUrl);
+            await Api.CountViewAsync(Id);
+        }
+    }
+    bool started;
+
+    async Task Post()
+    {
+        if (await Api.AddCommentAsync(Id, newComment) is { } c) { comments.Insert(0, c); newComment = ""; }
+    }
+}

@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "StreamForge.Api": {
+      "commandName": "Project",
+      "applicationUrl": "http://0.0.0.0:5301",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+@page "/search"
+@inject ApiClient Api
+<PageTitle>Search · StreamForge</PageTitle>
+<h1>Results for “@Q”</h1>
+@if (hits is null) { <p class="muted">Searching…</p> }
+else if (hits.Count == 0) { <p class="muted">Nothing found.</p> }
+else
+{
+    @foreach (var h in hits)
+    {
+        <a class="hit" href="/watch/@h.VideoId">
+            <div class="title">@h.Title</div>
+            @if (h.Snippet is not null) { <div class="snip">@((MarkupString)Safe(h.Snippet))</div> }
+        </a>
+    }
+}
+@code {
+    [SupplyParameterFromQuery] public string? Q { get; set; }
+    List<SearchHit>? hits;
+    protected override async Task OnParametersSetAsync() => hits = string.IsNullOrWhiteSpace(Q) ? [] : await Api.SearchAsync(Q);
+    // AI Search wraps matches in <em>…</em>; encode everything else.
+    static string Safe(string s) => System.Net.WebUtility.HtmlEncode(s).Replace("&lt;em&gt;", "<em>").Replace("&lt;/em&gt;", "</em>");
+}

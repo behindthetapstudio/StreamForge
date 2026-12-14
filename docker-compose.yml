@@ -1,0 +1,31 @@
+# Everything StreamForge needs on your laptop, no Azure account required.
+#   docker compose up -d      then run the API, web app, transcoder and Functions (see README).
+services:
+  azurite:                        # Blob Storage + the queues/tables Durable Functions uses
+    image: mcr.microsoft.com/azure-storage/azurite
+    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --loose --skipApiVersionCheck
+    ports: ["10000:10000", "10001:10001", "10002:10002"]
+
+  servicebus:                     # Service Bus emulator (keeps its state in a SQL Server container)
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    ports: ["5672:5672"]
+    environment:
+      ACCEPT_EULA: "Y"
+      SQL_SERVER: sqlserver
+      MSSQL_SA_PASSWORD: "StreamForge_Local_123"
+      SQL_WAIT_INTERVAL: "15"
+    volumes: ["./emulators/servicebus-config.json:/ServiceBus_Emulator/ConfigFiles/Config.json"]
+    depends_on: [sqlserver]
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "StreamForge_Local_123"
+
+  live:                           # MediaMTX: RTMP in (1935), HLS out (8888)
+    build: ./live
+    ports: ["1935:1935", "8888:8888"]
+    environment:
+      MTX_AUTHHTTPADDRESS: http://host.docker.internal:5301/live/auth
+      API_URL: http://host.docker.internal:5301
+    extra_hosts: ["host.docker.internal:host-gateway"]

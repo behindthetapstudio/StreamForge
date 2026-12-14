@@ -1,0 +1,28 @@
+@inherits LayoutComponentBase
+@inject IConfiguration Config
+<header class="topbar">
+    <a class="brand" href="/"><span class="logo">▶</span> StreamForge</a>
+    <form class="topsearch" method="get" action="/search">
+        <input name="q" placeholder="Search videos and what's said in them" />
+    </form>
+    <nav>
+        <a href="/">Home</a>
+        <AuthorizeView>
+            <Authorized>
+                <a href="/upload">Upload</a>
+                <a href="/golive">Go live</a>
+                <a href="/studio">Studio</a>
+                <a href="@SignOutUrl">Sign out</a>
+            </Authorized>
+            <NotAuthorized><a class="pill" href="@SignInUrl">Sign in</a></NotAuthorized>
+        </AuthorizeView>
+    </nav>
+</header>
+<main class="page">@Body</main>
+<footer class="foot">StreamForge · a Behind the Tap Azure project · demo platform</footer>
+<div id="blazor-error-ui">Something went wrong. <a href="" class="reload">Reload</a></div>
+@code {
+    bool Entra => Config["AzureAd:ClientId"] is { Length: > 0 };
+    string SignInUrl => Entra ? "MicrosoftIdentity/Account/SignIn" : "dev/signin";
+    string SignOutUrl => Entra ? "MicrosoftIdentity/Account/SignOut" : "dev/signout";
+}

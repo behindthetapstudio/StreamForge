@@ -1,0 +1,35 @@
+@page "/studio"
+@attribute [Authorize]
+@inject ApiClient Api
+@implements IDisposable
+<PageTitle>Studio · StreamForge</PageTitle>
+<h1>Your videos</h1>
+<p><a class="primary" href="/upload">Upload a video</a> <a class="ghost" href="/golive">Go live</a></p>
+@if (videos.Count == 0) { <p class="muted">Nothing uploaded yet.</p> }
+else
+{
+    <table class="lines">
+        <tr><th></th><th>Video</th><th>Status</th><th>Views</th><th>Uploaded</th></tr>
+        @foreach (var v in videos)
+        {
+            <tr>
+                <td class="mini">@if (v.ThumbnailUrl is not null) { <img src="@v.ThumbnailUrl" alt="" /> }</td>
+                <td><a href="/watch/@v.Id">@v.Title</a></td>
+                <td><span class="status @v.Status.ToString().ToLowerInvariant()">@v.Status</span> <span class="muted">@v.StatusNote</span></td>
+                <td>@v.Views</td>
+                <td>@Format.Ago(v.CreatedAt)</td>
+            </tr>
+        }
+    </table>
+}
+@code {
+    List<VideoDto> videos = [];
+    Timer? timer;
+    protected override async Task OnInitializedAsync()
+    {
+        videos = await Api.MyVideosAsync();
+        // Processing takes a minute or two: refresh every 5 seconds so the status changes live.
+        timer = new Timer(async _ => { videos = await Api.MyVideosAsync(); await InvokeAsync(StateHasChanged); }, null, 5000, 5000);
+    }
+    public void Dispose() => timer?.Dispose();
+}

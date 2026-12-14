@@ -1,0 +1,27 @@
+# Episode 12: the live server. MediaMTX takes RTMP from OBS and serves HLS to viewers.
+# Every publish is checked by our API (authMethod: http) — no valid stream key, no stream.
+logLevel: info
+
+authMethod: http
+authHTTPAddress: http://localhost:5301/live/auth   # overridden in containers by MTX_AUTHHTTPADDRESS
+
+rtmp: yes
+rtmpAddress: :1935
+
+hls: yes
+hlsAddress: :8888
+hlsVariant: mpegts          # plain 2-second .ts segments: works with hls.js and Safari
+hlsSegmentDuration: 2s
+hlsSegmentCount: 6
+hlsAllowOrigin: '*'
+
+# Not needed for StreamForge.
+rtsp: no
+webrtc: no
+srt: no
+api: no
+
+paths:
+  all_others:
+    # When the stream stops (OBS disconnects), tell the API the channel is offline. MTX_PATH is "live/<channelId>".
+    runOnNotReady: sh -c 'wget -q -O- --post-data="" "$API_URL/$MTX_PATH/ended" || true'

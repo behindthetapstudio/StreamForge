@@ -1,0 +1,39 @@
+@page "/upload"
+@attribute [Authorize]
+@inject ApiClient Api
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@implements IDisposable
+<PageTitle>Upload · StreamForge</PageTitle>
+<h1>Upload a video</h1>
+<div class="form">
+    <label>Title <input @bind="title" maxlength="100" placeholder="My first StreamForge video" /></label>
+    <label>Description <textarea @bind="description" rows="3" maxlength="2000"></textarea></label>
+    <label>Video file <input id="file" type="file" accept="video/*" /></label>
+    <button class="primary" @onclick="Start" disabled="@busy">Upload</button>
+    @if (progress > 0) { <div class="bar"><div style="width:@(progress)%"></div></div><div class="muted">@progress% uploaded</div> }
+    @if (message is not null) { <p class="note @(error ? "error" : "")">@message</p> }
+</div>
+@code {
+    string title = "", description = ""; string? message; bool busy, error; int progress;
+    DotNetObjectReference<Upload>? self;
+
+    async Task Start()
+    {
+        error = false; message = null;
+        if (string.IsNullOrWhiteSpace(title)) { error = true; message = "Give the video a title."; return; }
+        if (!await JS.InvokeAsync<bool>("sf.hasFile", "file")) { error = true; message = "Choose a video file."; return; }
+        busy = true;
+        var ticket = await Api.StartUploadAsync(title, description);
+        if (ticket is null) { busy = false; error = true; message = "Could not start the upload."; return; }
+        self ??= DotNetObjectReference.Create(this);
+        // The browser PUTs the file straight to Blob Storage with the SAS URL. Our servers never see the bytes.
+        var ok = await JS.InvokeAsync<bool>("sf.upload", "file", ticket.UploadUrl, self);
+        if (!ok) { busy = false; error = true; message = "Upload failed."; return; }
+        await Api.FinishUploadAsync(ticket.VideoId);
+        Nav.NavigateTo("/studio");
+    }
+
+    [JSInvokable] public void Progress(int percent) { progress = percent; StateHasChanged(); }
+    public void Dispose() => self?.Dispose();
+}

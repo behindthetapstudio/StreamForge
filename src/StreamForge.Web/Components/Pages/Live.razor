@@ -1,0 +1,44 @@
+@page "/live/{Id}"
+@inject ApiClient Api
+@inject IJSRuntime JS
+<PageTitle>@(channel?.Title ?? "Live") · StreamForge</PageTitle>
+@if (channel is null) { <p class="muted">Loading…</p> }
+else
+{
+    <div class="liveview">
+        <div>
+            <video id="liveplayer" class="player" controls autoplay muted playsinline></video>
+            <h1 class="vtitle">@channel.Title @if (channel.IsLive) { <span class="badge live">LIVE</span> }</h1>
+            <div class="meta">@channel.OwnerName</div>
+            @if (!channel.IsLive) { <p class="muted">Offline. The stream starts as soon as the creator presses Start Streaming.</p> }
+        </div>
+        <aside class="chat">
+            <div class="chathead">Live chat</div>
+            <div id="chatlog" class="chatlog"></div>
+            <AuthorizeView>
+                <Authorized><form class="chatform" onsubmit="sf.chatSend(event)"><input id="chatinput" placeholder="Say something…" maxlength="200" autocomplete="off" /></form></Authorized>
+                <NotAuthorized><div class="muted pad">Sign in to chat.</div></NotAuthorized>
+            </AuthorizeView>
+        </aside>
+    </div>
+}
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    LiveChannelDto? channel; bool started;
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+
+    protected override async Task OnParametersSetAsync() => channel = await Api.LiveAsync(Id);
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (channel is null || started) return;
+        started = true;
+        await JS.InvokeVoidAsync("sf.play", "liveplayer", channel.PlaybackUrl, true);
+        // Episode 13: a signed Web PubSub URL for this one chat room.
+        if (await Api.ChatTicketAsync(Id) is { } ticket)
+        {
+            var name = (await AuthState!).User.Identity?.Name ?? "Guest";
+            await JS.InvokeVoidAsync("sf.chatConnect", ticket.Url, ticket.Group, name);
+        }
+    }
+}
