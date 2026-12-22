@@ -268,7 +268,7 @@ resource live 'Microsoft.App/containerApps@2024-10-02-preview' = {
           { name: 'API_URL', value: 'http://ca-sf-api' }
         ]
       } ]
-      scale: { minReplicas: 0, maxReplicas: 1 }   // one replica: OBS and viewers must hit the same server
+      scale: { minReplicas: 1, maxReplicas: 1 }   // exactly one: OBS and viewers must hit the same server, and RTMP (TCP) can't wake a scaled-to-zero app
     }
   }
 }
