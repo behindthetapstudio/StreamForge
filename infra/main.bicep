@@ -7,6 +7,7 @@
 @description('Short unique suffix, e.g. "k3x9q". Keeps global names (storage, Cosmos, …) unique.')
 param suffix string
 param location string = resourceGroup().location
+param safetyLocation string = 'eastus'  // Content Safety isn't offered in every region
 
 @description('GitHub user/org whose public GHCR images we run (ghcr.io/<owner>/streamforge-*).')
 param imageOwner string = 'behindthetapstudio'
@@ -161,7 +162,7 @@ resource speech 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
 
 resource safety 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
   name: 'safety-${name}-${suffix}'
-  location: location
+  location: safetyLocation
   tags: tags
   kind: 'ContentSafety'
   sku: { name: 'F0' }                    // 5,000 text + 5,000 image checks a month free
@@ -313,6 +314,7 @@ resource web 'Microsoft.App/containerApps@2024-10-02-preview' = {
     environmentId: env.id
     workloadProfileName: 'Consumption'
     configuration: {
+      activeRevisionsMode: 'Single'   // sticky sessions only work with one active revision
       ingress: {
         external: true
         targetPort: 8080

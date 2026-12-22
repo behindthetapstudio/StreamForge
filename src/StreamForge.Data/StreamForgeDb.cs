@@ -38,7 +38,12 @@ public static class DataSetup
     {
         var endpoint = config["Cosmos:Endpoint"];
         if (!string.IsNullOrEmpty(endpoint))
-            services.AddDbContext<StreamForgeDb>(o => o.UseCosmos(endpoint, new DefaultAzureCredential(), config["Cosmos:Database"] ?? "streamforge"));
+        {
+            // One credential for the app's lifetime. A new one per DbContext makes EF build a new internal
+            // service provider every request; after 20 it throws ManyServiceProvidersCreatedWarning.
+            var credential = new DefaultAzureCredential();
+            services.AddDbContext<StreamForgeDb>(o => o.UseCosmos(endpoint, credential, config["Cosmos:Database"] ?? "streamforge"));
+        }
         else
             services.AddDbContext<StreamForgeDb>(o => o.UseSqlite(config.GetConnectionString("Videos") ?? "Data Source=streamforge.db"));
         return services;
